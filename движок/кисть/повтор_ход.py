@@ -211,6 +211,8 @@ def _повторить(строки, ширина, высота, грунт, м
             px_на_мм, зерно = з.get('px_per_mm'), з.get('grain')
             if з.get('underlay') is not None:
                 под = {'подложка': _найти_подложку(з['underlay'], *где_подложка), 'вписать': з['underlay'].get('fit', 'целиком')}
+            if з.get('tilt'):                                   # блок 13, Г-2: холст наклонён с начала
+                под['наклон'] = з['tilt']
             сид_листа, дерево = int(з.get('seed', 0)), з.get('seeds') == 'tree'
             if з.get('seeds') not in (None, 'tree'):
                 raise ValueError(f'журнал, строка {номер}: "seeds" — только "tree" (сид строки из листа, этапа, объекта и точек)')
@@ -252,6 +254,13 @@ def _повторить(строки, ширина, высота, грунт, м
             continue
         сырые = 'points' in з                                   # К2: сырые точки пути вместо "ctrl"
         ядро = 'core' in з
+        if 'tilt' in з and 'ctrl' not in з and not сырые and not ядро:   # блок 13, Г-2: холст наклонили
+            граница(слои=True)
+            try:
+                х.наклонить(з['tilt'], стоять=з.get('stand'))
+            except ValueError as e:
+                raise ValueError(f'журнал, строка {номер}: {e}') from None
+            continue
         if 'ctrl' not in з and not сырые and not ядро:
             _сушка_без_мазка(х, з, масштаб, граница)
             continue
