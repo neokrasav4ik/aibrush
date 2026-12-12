@@ -158,11 +158,13 @@ def править_строки(строки, строки_с=None, слой=Non
                 else:
                     raise ValueError(f'правка, строка {номер}: у мазка нет цвета (краска кисти) — тон не сдвинуть')
             if сдвиг is not None:
-                for к in МАЗОК + ('pour',):
+                for к in МАЗОК + ('pour', 'line'):
                     if к in з:
                         з[к] = [[round(p[0] + сдвиг[0], 4), round(p[1] + сдвиг[1], 4)] + list(p[2:]) for p in з[к]]
                 if 'drop' in з:
                     з['drop'] = [round(з['drop'][0] + сдвиг[0], 4), round(з['drop'][1] + сдвиг[1], 4)]
+                if 'from' in з:                   # пункт З: взмах — рука сдвигается вместе с броском
+                    з['from'] = [round(з['from'][0] + сдвиг[0], 4), round(з['from'][1] + сдвиг[1], 4)]
             if нагрузка is not None:
                 з['load'] = нагрузка
             if нажим is not None:

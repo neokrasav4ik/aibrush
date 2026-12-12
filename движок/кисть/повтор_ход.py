@@ -213,6 +213,8 @@ def _повторить(строки, ширина, высота, грунт, м
                 под = {'подложка': _найти_подложку(з['underlay'], *где_подложка), 'вписать': з['underlay'].get('fit', 'целиком')}
             if з.get('tilt'):                                   # блок 13, Г-2: холст наклонён с начала
                 под['наклон'] = з['tilt']
+                if з.get('toward') is not None:                 # пункт Ж: наклонён не к нижнему краю
+                    под['наклон_куда'] = з['toward']
             сид_листа, дерево = int(з.get('seed', 0)), з.get('seeds') == 'tree'
             if з.get('seeds') not in (None, 'tree'):
                 raise ValueError(f'журнал, строка {номер}: "seeds" — только "tree" (сид строки из листа, этапа, объекта и точек)')
@@ -262,7 +264,7 @@ def _повторить(строки, ширина, высота, грунт, м
         if 'tilt' in з and 'ctrl' not in з and not сырые and not ядро:   # блок 13, Г-2: холст наклонили
             граница(слои=True)
             try:
-                х.наклонить(з['tilt'], стоять=з.get('stand'))
+                х.наклонить(з['tilt'], стоять=з.get('stand'), куда=з.get('toward', 'вниз'))
             except ValueError as e:
                 raise ValueError(f'журнал, строка {номер}: {e}') from None
             continue
@@ -453,12 +455,20 @@ def _полив_строки(х, з, номер, масштаб):
             цвет = цвет_из_строки(з, х.__dict__.get('_замесы', {}), цвет)
         if 'pour' in з:
             точки = np.array(з['pour'], dtype=np.float64) * масштаб
+            линия = None if з.get('line') is None else np.array(з['line'], dtype=np.float64) * масштаб   # линия-след: мера против неё
             х.полить(точки, цвет, расход=з.get('rate', 300.0), скорость=з.get('speed', 300.0), высота_мм=з.get('height', 100.0),
-                     текучесть=з.get('fluid', 1.0), слой=з.get('layer', 'основа'), сид=з.get('seed'), пауза=з.get('pause'))
+                     текучесть=з.get('fluid', 1.0), слой=з.get('layer', 'основа'), сид=з.get('seed'), пауза=з.get('pause'),
+                     линия=линия, вход_с=з.get('lead'), вязкость=з.get('visc'))
         else:
             точка = np.array(з['drop'], dtype=np.float64) * масштаб
-            х.капнуть(точка, цвет, объём_мм3=з.get('volume', 30.0), высота_мм=з.get('height', 100.0),
-                      текучесть=з.get('fluid', 1.0), слой=з.get('layer', 'основа'), сид=з.get('seed'))
+            if з.get('from') is not None:            # пункт З: краска, сорванная взмахом (`Холст.взмахнуть`)
+                х.взмахнуть(np.array(з['from'], dtype=np.float64) * масштаб, точка, цвет, объём_мм3=з.get('volume', 100.0),
+                            высота_мм=з.get('height', 150.0), текучесть=з.get('fluid', 1.0), слой=з.get('layer', 'основа'),
+                            сид=з.get('seed'), вязкость=з.get('visc'))
+            else:
+                х.капнуть(точка, цвет, объём_мм3=з.get('volume', 30.0), высота_мм=з.get('height', 100.0),
+                          текучесть=з.get('fluid', 1.0), слой=з.get('layer', 'основа'), сид=з.get('seed'), вязкость=з.get('visc'),
+                          бросок=з.get('throw'))
     except (ValueError, KeyError, TypeError) as e:
         raise ValueError(f'журнал, строка {номер}: {e}') from None
 
